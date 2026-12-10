@@ -34,7 +34,7 @@ func main() {
 	}
 
 	rootDir := findRootDir()
-	table, err := seismic.Load(filepath.Join(rootDir, "tjma2020a.-00000"))
+	table, err := seismic.Load(filepath.Join(rootDir, "data", "tjma2020a.-00000"))
 	if err != nil {
 		log.Fatalf("failed to load seismic table: %v", err)
 	}
@@ -158,11 +158,11 @@ func setSecurityHeaders(w http.ResponseWriter) {
 
 func findRootDir() string {
 	wd, _ := os.Getwd()
-	if _, err := os.Stat(filepath.Join(wd, "tjma2020a.-00000")); err == nil {
+	if _, err := os.Stat(filepath.Join(wd, "data", "tjma2020a.-00000")); err == nil {
 		return wd
 	}
 	parent := filepath.Dir(wd)
-	if _, err := os.Stat(filepath.Join(parent, "tjma2020a.-00000")); err == nil {
+	if _, err := os.Stat(filepath.Join(parent, "data", "tjma2020a.-00000")); err == nil {
 		return parent
 	}
 	return wd
