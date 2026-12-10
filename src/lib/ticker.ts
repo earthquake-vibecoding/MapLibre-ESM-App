@@ -2,7 +2,6 @@ import { wolfxEewService } from './services/wolfx-eew.svelte';
 import { isActiveEEW } from './quake/quake-utils';
 import { computeWaveState, type SeismicTable } from './detect/seismic';
 import { reapplyLastFrame, type RealtimeHost } from './detect/realtime-img';
-import { reportAlertStatus } from './electron-bridge';
 import { TIMING } from './config';
 import type { MapController } from './map/map-controller';
 
@@ -75,9 +74,6 @@ export class Ticker {
     if (activeCount > 0 && mapCtl) {
       mapCtl.blinkDetected(Math.floor(now / TIMING.blinkMs) % 2 === 0);
     }
-
-    // 트레이 상태 보고: 감지 격자 또는 활성 EEW (브라우저에선 noop)
-    reportAlertStatus(activeCount > 0 || !!wolfxEewService.eewData);
 
     // wave animation
     this.updateWaves(now);

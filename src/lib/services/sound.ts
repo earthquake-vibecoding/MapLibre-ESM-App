@@ -71,8 +71,6 @@ export class SoundService {
    */
   private startKeepAlive(ctx: AudioContext): void {
     if (this.keepAliveOsc) return;
-    // Electron은 backgroundThrottling: false로 스로틀링 자체가 없음 — 트릭은 브라우저에서만 필요
-    if (typeof navigator !== 'undefined' && navigator.userAgent.includes('Electron')) return;
     try {
       const osc = ctx.createOscillator();
       osc.frequency.value = 15; // 가청 하한(~20Hz) 아래 — 대부분의 스피커가 물리적으로 재생 불가, 사람에겐 무음

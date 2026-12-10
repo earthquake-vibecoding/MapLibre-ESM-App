@@ -11,7 +11,7 @@ The server does all detection, logging and push; the renderer just draws a singl
 - **Display** — forecast-area coloring, station points, P/S wave rings and EEW estimated-intensity masks on a MapLibre map.
 - **Alerts** — detection beep + graded intensity-rise samples (from real kmoni measurements), EEW voice, Discord detection reports (2-stage: POST on start → PATCH on end), browser notifications.
 - **Catch-up** — after sleep/tab-away, buffered frames are replayed as a 25 fps time-lapse.
-- **Also** — i18n (ko/en/ja), dark mode, Electron desktop (tray-resident) support.
+- **Also** — i18n (ko/en/ja), dark mode support.
 
 ## Layout
 

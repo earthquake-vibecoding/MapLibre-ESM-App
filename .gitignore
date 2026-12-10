@@ -7,6 +7,11 @@ node_modules/
 /out-tsc
 *.tsbuildinfo
 
+# Go backend artifacts
+backend/bin/
+*.test
+*.out
+
 # Env & secrets
 .env*
 !.env.example
@@ -17,9 +22,6 @@ scripts/deploy.sh
 
 # Server runtime data (감지 기록 등)
 /data/
-
-# Server build artifact (detect-entry.ts esbuild 번들 — 빌드 시 생성)
-server/detect-core.mjs
 
 # Logs & coverage
 *.log
