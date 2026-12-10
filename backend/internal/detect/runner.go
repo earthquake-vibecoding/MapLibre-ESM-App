@@ -54,6 +54,11 @@ func NewRunnerFromFile(path string) (*Runner, error) {
 	if err != nil {
 		return nil, err
 	}
+	return NewRunnerFromBytes(data)
+}
+
+// NewRunnerFromBytes loads stations from JSON bytes and initializes a Runner.
+func NewRunnerFromBytes(data []byte) (*Runner, error) {
 	var points []Point
 	if err := json.Unmarshal(data, &points); err != nil {
 		return nil, err

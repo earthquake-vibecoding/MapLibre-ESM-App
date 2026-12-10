@@ -36,3 +36,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/settings.json
+
+# Embedded build staging
+backend/cmd/server/dist/
+backend/cmd/server/data/

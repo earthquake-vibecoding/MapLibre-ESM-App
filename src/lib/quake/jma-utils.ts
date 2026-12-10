@@ -1,4 +1,4 @@
-import colorMapData from '../../../KyoshinShindoColorMap.json';
+import colorMapData from '../../../data/KyoshinShindoColorMap.json';
 import { t } from '../i18n/i18n';
 
 /**

@@ -64,23 +64,26 @@ function applyFrameData(e: FrameEvent, host: RealtimeHost): void {
   if (!geojson) return;
   ui.estshindoGifUrl = `/api/estshindo-img?time=${e.time}`;
 
-  const evByCode = new Map(e.ev.map(v => [v.c, v]));
+  const evByCode = new Map((e.ev ?? []).map(v => [v.c, v]));
+  const jArr = e.j ?? [];
+  const cArr = e.c ?? [];
   const features = geojson.features;
   let visualChanged = false;
 
-  for (let i = 0; i < features.length && i < e.j.length; i++) {
+  for (let i = 0; i < features.length && i < jArr.length; i++) {
     const f = features[i];
     const stn = host.stationsState.get(f.properties.code);
     if (!stn) continue;
 
-    const color = e.c[i] >= 0 ? `rgba(${(e.c[i] >> 16) & 255},${(e.c[i] >> 8) & 255},${e.c[i] & 255},1)` : 'transparent';
+    const colorVal = cArr[i] ?? -1;
+    const color = colorVal >= 0 ? `rgba(${(colorVal >> 16) & 255},${(colorVal >> 8) & 255},${colorVal & 255},1)` : 'transparent';
     if (f.properties.color !== color || stn.color !== color) {
       f.properties.color = color;
       stn.color = color;
       visualChanged = true;
     }
 
-    const jindo = e.j[i] === -30 ? null : e.j[i] / 10;
+    const jindo = jArr[i] === -30 ? null : jArr[i] / 10;
     if (jindo !== null) {
       // delta/deltaSum — detector.ts와 동일 계산 (서버는 미디언 필터 적용된 jindo만 보냄)
       if (stn.jindo !== null) {
@@ -116,7 +119,7 @@ function applyFrameData(e: FrameEvent, host: RealtimeHost): void {
     host.updateDetectedEvents();
   }
 
-  if (e.sound !== null) {
+  if (e.sound != null) {
     dbg(`감지 jindo=${e.sound.toFixed(1)}`);
     soundService.playShakeDetected(e.sound);
     const scale = jindoToScale(e.sound);

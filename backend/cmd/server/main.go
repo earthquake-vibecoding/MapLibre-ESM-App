@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -14,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"maplibre-esm-app/backend/internal/detect"
 	"maplibre-esm-app/backend/internal/feed"
 	"maplibre-esm-app/backend/internal/history"
 	"maplibre-esm-app/backend/internal/kmoni"
@@ -34,7 +37,7 @@ func main() {
 	}
 
 	rootDir := findRootDir()
-	table, err := seismic.Load(filepath.Join(rootDir, "data", "tjma2020a.-00000"))
+	table, err := seismic.LoadFromReader(bytes.NewReader(seismicTableBytes))
 	if err != nil {
 		log.Fatalf("failed to load seismic table: %v", err)
 	}
@@ -53,8 +56,26 @@ func main() {
 		return b
 	})
 
+	pointsBytes, err := fs.ReadFile(distFS(), "intensity-points-v1.json")
+	if err != nil {
+		log.Fatalf("failed to read intensity-points-v1.json: %v", err)
+	}
+	runner, err := detect.NewRunnerFromBytes(pointsBytes)
+	if err != nil {
+		log.Fatalf("failed to init detect runner: %v", err)
+	}
+
+	var gifBuf []byte
 	poller := kmoni.NewPoller(rb, func(timeStr string) {
 		_, delay, _ := rb.Latest()
+		var ok bool
+		gifBuf, ok = rb.Get(timeStr, false, gifBuf[:0])
+		if ok {
+			if _, err := runner.ProcessGIF(timeStr, gifBuf, time.Now().UnixMilli()); err == nil {
+				hub.BroadcastRaw("frame", runner.EncodeFrameJSON(timeStr, delay))
+				return
+			}
+		}
 		hub.BroadcastFrame(timeStr, delay)
 	})
 
@@ -117,9 +138,8 @@ func main() {
 		rb.ServeImage(w, r, true)
 	})
 
-	// Static dist/ serving with immutable cache for hashed assets.
-	distDir := filepath.Join(rootDir, "dist")
-	fs := http.FileServer(http.Dir(distDir))
+	// Static embedded dist/ serving with immutable cache for hashed assets.
+	fs := http.FileServer(http.FS(distFS()))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		setSecurityHeaders(w)
 		if strings.HasPrefix(r.URL.Path, "/assets/") {

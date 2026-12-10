@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"runtime"
@@ -35,9 +36,13 @@ func Load(path string) (*Table, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return LoadFromReader(f)
+}
 
+// LoadFromReader parses tjma2020a.-00000 from an io.Reader once, pre-encodes JSON + gzip, and drops temp maps.
+func LoadFromReader(r io.Reader) (*Table, error) {
 	grouped := make(map[string][]Entry, 64)
-	scanner := bufio.NewScanner(f)
+	scanner := bufio.NewScanner(r)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
