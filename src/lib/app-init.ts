@@ -49,6 +49,7 @@ export async function initApp(container: HTMLElement): Promise<void> {
     app.mapCtl = await createMapController(container);
   } catch (error) {
     console.warn('Failed to create map controller:', error);
+    ui.isMapLoading = false;
   }
   if (seq !== initSeq) {
     // 대기 중에 destroy됨 — 새로 만든 맵이 있으면 회수하고 중단
@@ -70,7 +71,7 @@ export async function initApp(container: HTMLElement): Promise<void> {
     app.mapCtl.setInitialData('points', app.geojson);
     app.mapCtl.setInitialData('area-forecast', areaData.areaForecastGeoJSON);
     app.mapCtl.setTheme(ui.isDarkMode);
-    app.mapCtl.ready.then(() => onMapReady());
+    app.mapCtl.ready.then(() => { ui.isMapLoading = false; onMapReady(); });
   }
 
   startTicker();

@@ -43,6 +43,7 @@ export const ui = $state({
   intensityDisplayMode: 'both' as IntensityDisplayMode,
   realtimeDataType: 'jma_s' as RealtimeDataType,
   isHistoryOpen: false,
+  isMapLoading: true, // 맵 load 전 검은 화면만 보이던 문제 — 로딩 표시용
   groupUnknown: true,
   expandedGroupKeys: {} as Record<string, boolean>,
   historyOffset: 0,
