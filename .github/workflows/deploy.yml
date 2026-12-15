@@ -1,0 +1,59 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@lts
+          cache: true
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+
+      - name: 빌드
+        run: |
+          set -euo pipefail
+          pnpm exec vite build
+          rm -rf backend/cmd/server/dist backend/cmd/server/data
+          cp -r dist backend/cmd/server/dist
+          mkdir -p backend/cmd/server/data
+          cp data/tjma2020a.-00000 backend/cmd/server/data/
+          (cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/server-linux ./cmd/server)
+
+      - name: 업로드
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          port: 22
+          key: ${{ secrets.SSH_KEY }}
+          source: backend/bin/server-linux
+          target: /home/ubuntu/eqm
+          strip_components: 2
+
+      - name: 서비스 재시작
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          port: ${{ secrets.SSH_PORT }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            mkdir -p /home/ubuntu/eqm
+            chmod +x /home/ubuntu/eqm/server-linux
+            mv /home/ubuntu/eqm/server-linux /home/ubuntu/eqm/eqm
+            systemctl --user restart eqm
+            sleep 1
+            systemctl --user is-active eqm
