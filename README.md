@@ -41,3 +41,7 @@ pnpm build && pnpm start  # 프로덕션 (node server/index.mjs)
 ## 환경 변수
 
 `.env.example` 참고 — `WEBHOOK_URL`(Discord 감지 리포트) 하나뿐. 미설정 시 리포트만 비활성.
+
+## 크레딧
+
+- `data/KyoshinShindoColorMap.json` — 강진모니터 실시간 진도 색→계측진도 변환표. 출처: [ingen084/KyoshinShindoColorMap](https://github.com/ingen084/KyoshinShindoColorMap) (작성 ingen084, 협력 こんぽ). 진도 6.9 색은 원본 기준 개산값.
