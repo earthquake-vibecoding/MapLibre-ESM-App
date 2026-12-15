@@ -56,12 +56,24 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_KEY }}
         run: |
           set -euo pipefail
+
+          REMOTE_DIR="/home/ubuntu/eqm"
+
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
-          SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=60"
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no "ubuntu@${SSH_HOST}" "
+            set -euo pipefail
 
-          ssh $SSH_OPTS ubuntu@"$SSH_HOST" "mkdir -p /home/ubuntu/eqm"
-          scp $SSH_OPTS backend/bin/server-linux ubuntu@"$SSH_HOST":/home/ubuntu/eqm/eqm.new
-          ssh $SSH_OPTS ubuntu@"$SSH_HOST" "chmod +x /home/ubuntu/eqm/eqm.new && mv /home/ubuntu/eqm/eqm.new /home/ubuntu/eqm/eqm && systemctl --user restart eqm && sleep 1 && systemctl --user is-active eqm"
+            mkdir -p '$REMOTE_DIR'
+
+            cat > '$REMOTE_DIR/eqm.new'
+            chmod +x '$REMOTE_DIR/eqm.new'
+
+            mv '$REMOTE_DIR/eqm.new' '$REMOTE_DIR/eqm'
+
+            systemctl --user restart eqm
+            
+            systemctl --user is-active eqm
+          " < backend/bin/server-linux
