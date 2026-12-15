@@ -45,3 +45,4 @@ pnpm build && pnpm start  # 프로덕션 (node server/index.mjs)
 ## 크레딧
 
 - `data/KyoshinShindoColorMap.json` — 강진모니터 실시간 진도 색→계측진도 변환표. 출처: [ingen084/KyoshinShindoColorMap](https://github.com/ingen084/KyoshinShindoColorMap) (작성 ingen084, 협력 こんぽ). 진도 6.9 색은 원본 기준 개산값.
+- `data/tjma2020a.-00000` — JMA2020A 주행시간표(센서 고도 0m). 출처: [일본 기상청](https://ds.data.jma.go.jp/eqev/data/bulletin/catalog/appendix/trtime/trt_e.html) tjma2020a.zip. Go 백엔드가 임베드함.
