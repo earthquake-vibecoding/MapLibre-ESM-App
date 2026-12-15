@@ -101,7 +101,31 @@ type Notifier struct {
 }
 
 func NewNotifier() *Notifier {
-	return &Notifier{webhookURL: strings.TrimSpace(os.Getenv("WEBHOOK_URL"))}
+	u := strings.TrimSpace(os.Getenv("WEBHOOK_URL"))
+	if u == "" {
+		u = readDotEnvKey(".env", "WEBHOOK_URL")
+	}
+	return &Notifier{webhookURL: u}
+}
+
+func readDotEnvKey(path, key string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok || strings.TrimSpace(k) != key {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		return strings.Trim(v, `"'`)
+	}
+	return ""
 }
 
 func NewNotifierWithURL(url string) *Notifier {
