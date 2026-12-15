@@ -24,10 +24,5 @@
     "typescript": "~5.9.2",
     "vite": "^7.1.0",
     "vitest": "^4.0.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   }
 }
