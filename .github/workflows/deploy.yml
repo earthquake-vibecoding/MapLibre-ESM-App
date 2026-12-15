@@ -10,19 +10,22 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - name: 레포지토리 다운로드
+        uses: actions/checkout@v6
 
-      - uses: pnpm/setup@v3
+      - name: pnpm 설치
+        uses: pnpm/setup@v3
         with:
           version: 11
           runtime: node@lts
           cache: true
 
-      - uses: actions/setup-go@v7
+      - name: Go 설치
+        uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
 
-      - name: 빌드
+      - name: 프로젝트 빌드
         run: |
           set -euo pipefail
           pnpm exec vite build
@@ -32,7 +35,7 @@ jobs:
           cp data/tjma2020a.-00000 backend/cmd/server/data/
           (cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/server-linux ./cmd/server)
 
-      - name: 업로드
+      - name: 빌드 업로드
         uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -47,8 +50,8 @@ jobs:
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          port: ${{ secrets.SSH_PORT }}
+          username: ubuntu
+          port: 22
           key: ${{ secrets.SSH_KEY }}
           script: |
             set -euo pipefail
