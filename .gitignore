@@ -23,6 +23,7 @@ scripts/deploy.sh
 # Server runtime data (감지 기록 등) — 컬러맵은 빌드 필수 데이터라 예외
 /data/*
 !/data/KyoshinShindoColorMap.json
+!/data/tjma2020a.-00000
 
 # Logs & coverage
 *.log
