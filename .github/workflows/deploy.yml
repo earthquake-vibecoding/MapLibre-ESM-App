@@ -30,12 +30,6 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: 빌드 캐시 (Vite)
-        uses: actions/cache@v5
-        with:
-          path: node_modules/.vite
-          key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.*') }}
-
       - name: 프로젝트 빌드
         run: |
           set -euo pipefail
