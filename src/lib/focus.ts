@@ -77,6 +77,14 @@ export function focusOnEarthquake(
         if (geom?.coordinates) checkCoords(geom.coordinates);
       }
     }
+    // 진원이 색칠 영역 밖(해역 등)이면 진앙 표시가 화면 밖에 남음 — bounds에 진원 포함
+    if (isHypocenterValid(item)) {
+      const hyp = item.earthquake.hypocenter;
+      minLon = Math.min(minLon, hyp.longitude);
+      maxLon = Math.max(maxLon, hyp.longitude);
+      minLat = Math.min(minLat, hyp.latitude);
+      maxLat = Math.max(maxLat, hyp.latitude);
+    }
     if (minLon < maxLon && minLat < maxLat) {
       mapCtl.fitBounds([[minLon, minLat], [maxLon, maxLat]], {
         ...VIEW.quakeFit,

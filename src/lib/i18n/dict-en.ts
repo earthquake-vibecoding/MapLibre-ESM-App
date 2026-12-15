@@ -146,4 +146,11 @@ export const DICT_EN: Record<string, string> = {
   // quake-utils (모의 지진)
   '緊急地震速報 (모의 테스트)': 'Earthquake Early Warning (simulated test)',
   '도쿄 근해 (P/S파 모의 시뮬레이션)': 'Near Tokyo (P/S wave simulation)',
+  '지도 로딩 중...': 'Loading map...',
+  '지도 초기화 (전체 범위)': 'Reset map view (full extent)',
+  '브라우저 알림 ON': 'Browser alerts ON',
+  '브라우저 알림 OFF': 'Browser alerts OFF',
+  '이 브라우저에서는 알림을 사용할 수 없음': 'Notifications are not available in this browser',
+  '알림 권한이 차단됨 — 브라우저 설정에서 허용 필요': 'Notification permission blocked — allow it in browser settings',
+  '알림 권한이 허용되지 않음': 'Notification permission was not granted',
 };

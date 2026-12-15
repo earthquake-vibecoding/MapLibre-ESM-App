@@ -51,6 +51,21 @@
 <div class="relative w-full h-dvh overflow-hidden bg-slate-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 transition-colors duration-300">
   <div bind:this={mapEl} class="w-full h-full"></div>
 
+  {#if ui.isMapLoading}
+    <div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none" role="status" aria-label={t('지도 로딩 중...')}>
+      <div class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/90 px-3 py-2 text-xs font-bold text-zinc-600 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-300">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-zinc-300 border-t-zinc-600 animate-spin dark:border-zinc-600 dark:border-t-zinc-200"></span>
+        {t('지도 로딩 중...')}
+      </div>
+    </div>
+  {/if}
+
+  {#if notificationService.feedback}
+    <div class="absolute bottom-16 left-1/2 -translate-x-1/2 z-40 max-w-[90vw] rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700 shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200" role="status">
+      {notificationService.feedback}
+    </div>
+  {/if}
+
   {#if !ui.isCleanMode}
     <TopBar
       activeTab={ui.activeTab}
@@ -73,6 +88,7 @@
       intensityDisplayMode={ui.intensityDisplayMode}
       realtimeDataType={ui.realtimeDataType}
       onResetMapView={() => app.resetMapView()}
+      onResetViewOnly={() => app.resetMapViewOnly()}
       onToggleWaveRings={() => app.toggleWaveRings()}
       onSetIntensityDisplayMode={(m) => app.setIntensityDisplayMode(m)}
       onSetRealtimeDataType={(t) => app.setRealtimeDataType(t)}

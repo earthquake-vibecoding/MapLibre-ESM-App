@@ -121,6 +121,7 @@ export class AppController {
   }
 
   selectQuakeFromHistory(item: any): void {
+    ui.isHistoryOpen = false; // 선택 즉시 패널을 닫아 지도가 보이게 (X를 따로 눌러야 했음)
     this.setTab('earthquake');
     p2pQuakeService.selectedQuake = item;
     this.updateEpicenter(item);
@@ -186,6 +187,12 @@ export class AppController {
   resetMapView(): void {
     this.mapCtl?.fitFullView(800);
     ui.isCleanMode = true;
+  }
+
+  /** 지도 초기화: UI를 숨기지 않고 전체 범위(일본 본토)로만 복귀 */
+  resetMapViewOnly(): void {
+    ui.isCleanMode = false;
+    this.mapCtl?.fitFullView(800);
   }
 
   exitCleanMode(): void {

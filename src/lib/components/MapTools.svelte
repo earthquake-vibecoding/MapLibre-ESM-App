@@ -8,13 +8,14 @@
     intensityDisplayMode: IntensityDisplayMode;
     realtimeDataType: RealtimeDataType;
     onResetMapView: () => void;
+    onResetViewOnly: () => void;
     onToggleWaveRings: () => void;
     onSetIntensityDisplayMode: (mode: IntensityDisplayMode) => void;
     onSetRealtimeDataType: (type: RealtimeDataType) => void;
     onOpenTools: () => void;
   }
 
-  let { activeTab, showWaveRings, intensityDisplayMode, realtimeDataType, onResetMapView, onToggleWaveRings, onSetIntensityDisplayMode, onSetRealtimeDataType, onOpenTools }: Props = $props();
+  let { activeTab, showWaveRings, intensityDisplayMode, realtimeDataType, onResetMapView, onResetViewOnly, onToggleWaveRings, onSetIntensityDisplayMode, onSetRealtimeDataType, onOpenTools }: Props = $props();
 
   const iconBtn = 'w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 ';
   // 활성색은 TopBar 세그먼트(segOn)와 동일 — zinc-900 / 다크 zinc-100 반전
@@ -29,6 +30,10 @@
 <div class="absolute top-14 left-3 z-20 flex items-stretch gap-0.5 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
   <button onclick={onResetMapView} title={t('전체 보기')} aria-label={t('전체 보기')} class={iconBtn}>
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+  </button>
+
+  <button onclick={onResetViewOnly} title={t('지도 초기화 (전체 범위)')} aria-label={t('지도 초기화 (전체 범위)')} class={iconBtn}>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
   </button>
 
   <button

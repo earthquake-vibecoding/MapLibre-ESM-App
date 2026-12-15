@@ -5,6 +5,14 @@ import { t } from '../i18n/i18n';
 export class NotificationService {
   permission = $state<NotificationPermission>('default');
   isEnabled = $state(true);
+  feedback = $state(''); // 종 버튼 클릭 결과 토스트 (무반응으로 보이던 문제 방지)
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+  showFeedback(message: string): void {
+    this.feedback = message;
+    if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
+    this.feedbackTimer = setTimeout(() => (this.feedback = ''), 4000);
+  }
 
   constructor() {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -25,6 +33,11 @@ export class NotificationService {
 
   async requestPermission(): Promise<boolean> {
     if (typeof window === 'undefined' || !('Notification' in window)) {
+      this.showFeedback(t('이 브라우저에서는 알림을 사용할 수 없음'));
+      return false;
+    }
+    if (Notification.permission === 'denied') {
+      this.showFeedback(t('알림 권한이 차단됨 — 브라우저 설정에서 허용 필요'));
       return false;
     }
 
@@ -37,8 +50,14 @@ export class NotificationService {
           body: t('흔들림 감지, 지진 정보 및 EEW(긴급지진속보) 발생 시 브라우저 알림을 받게 됩니다.'),
           tag: 'notification-test'
         });
+        this.showFeedback(t('브라우저 알림 ON'));
         return true;
       }
+      this.showFeedback(
+        res === 'denied'
+          ? t('알림 권한이 차단됨 — 브라우저 설정에서 허용 필요')
+          : t('알림 권한이 허용되지 않음')
+      );
       return false;
     } catch (e) {
       console.warn('Failed to request notification permission:', e);
@@ -47,12 +66,15 @@ export class NotificationService {
   }
 
   toggleEnabled(): void {
-    const next = !this.isEnabled;
-    if (next && this.permission !== 'granted') {
+    // 권한이 없으면 isEnabled 기본값(true) 때문에 첫 클릭이 OFF로만 먹어 무반응으로 보였음
+    // — 권한부터 요청하고, 결과는 feedback 토스트로 항상 표시
+    if (this.permission !== 'granted') {
       this.requestPermission();
-    } else {
-      this.setEnabled(next);
+      return;
     }
+    const next = !this.isEnabled;
+    this.setEnabled(next);
+    this.showFeedback(next ? t('브라우저 알림 ON') : t('브라우저 알림 OFF'));
   }
 
   setEnabled(enabled: boolean): void {
