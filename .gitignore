@@ -1,25 +1,35 @@
 # Dependencies
 node_modules/
 
-# Build output
+# Frontend build & cache
 /dist
 /tmp
 /out-tsc
+.vite/
+.svelte-kit/
 *.tsbuildinfo
 
-# Go backend artifacts
+# Go backend & embedded build staging
 backend/bin/
+backend/cmd/server/dist/
+backend/cmd/server/data/
 *.test
 *.out
+*.exe
+*.dll
+*.so
+*.dylib
 
 # Env & secrets
 .env*
 !.env.example
+*.local
 *.pem
+*.key
+*.crt
+*.p12
 
-# 배포 스크립트 — 서버 IP/유저명 포함, public 레포라 제외 (로컬 파일은 유지)
-
-# Server runtime data (감지 기록 등) — 컬러맵은 빌드 필수 데이터라 예외
+# Server runtime data (정적 데이터만 추적)
 /data/*
 !/data/KyoshinShindoColorMap.json
 !/data/tjma2020a.-00000
@@ -27,17 +37,17 @@ backend/bin/
 # Logs & coverage
 *.log
 /coverage
-
-# ZCode session artifacts
-.zcode/
+coverage.txt
+coverage.html
 
 # System & IDE
 .DS_Store
+._*
+.AppleDouble
 Thumbs.db
 .idea/
 .vscode/*
 !.vscode/settings.json
-
-# Embedded build staging
-backend/cmd/server/dist/
-backend/cmd/server/data/
+*.swp
+*.swo
+*~
