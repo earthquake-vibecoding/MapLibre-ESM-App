@@ -6,12 +6,16 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - name: 레포지토리 다운로드
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: pnpm 설치
         uses: pnpm/setup@v3
@@ -24,40 +28,40 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: 빌드 캐시 (Vite)
+        uses: actions/cache@v5
+        with:
+          path: node_modules/.vite
+          key: vite-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'vite.config.*') }}
 
       - name: 프로젝트 빌드
         run: |
           set -euo pipefail
-          pnpm exec vite build
           rm -rf backend/cmd/server/dist backend/cmd/server/data
-          cp -r dist backend/cmd/server/dist
           mkdir -p backend/cmd/server/data
           cp data/tjma2020a.-00000 backend/cmd/server/data/
+
+          (cd backend && go mod download) &
+          pnpm exec vite build
+          wait
+
+          cp -r dist backend/cmd/server/dist
           (cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/server-linux ./cmd/server)
 
-      - name: 빌드 업로드
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ubuntu
-          port: 22
-          key: ${{ secrets.SSH_KEY }}
-          source: backend/bin/server-linux
-          target: /home/ubuntu/eqm
-          strip_components: 2
+      - name: 서버 업로드 & 재시작
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
-      - name: 서비스 재시작
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ubuntu
-          port: 22
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            set -euo pipefail
-            mkdir -p /home/ubuntu/eqm
-            chmod +x /home/ubuntu/eqm/server-linux
-            mv /home/ubuntu/eqm/server-linux /home/ubuntu/eqm/eqm
-            systemctl --user restart eqm
-            sleep 1
-            systemctl --user is-active eqm
+          SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ControlMaster=auto -o ControlPath=~/.ssh/cm-%r@%h:%p -o ControlPersist=60"
+
+          ssh $SSH_OPTS ubuntu@"$SSH_HOST" "mkdir -p /home/ubuntu/eqm"
+          scp $SSH_OPTS backend/bin/server-linux ubuntu@"$SSH_HOST":/home/ubuntu/eqm/eqm.new
+          ssh $SSH_OPTS ubuntu@"$SSH_HOST" "chmod +x /home/ubuntu/eqm/eqm.new && mv /home/ubuntu/eqm/eqm.new /home/ubuntu/eqm/eqm && systemctl --user restart eqm && sleep 1 && systemctl --user is-active eqm"
