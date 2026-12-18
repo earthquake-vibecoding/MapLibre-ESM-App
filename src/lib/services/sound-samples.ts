@@ -6,7 +6,7 @@
 
 import { parseScale } from './chime';
 
-const FILES = ['shi0.wav', 'shi1.wav', 'shi2.wav', 'shi3.wav', 'shi4.wav', 'shi5.wav', 'shi6.wav', 'shi7.wav'];
+const FILES = ['shi0.aac', 'shi1.aac', 'shi2.aac', 'shi3.aac', 'shi4.aac', 'shi5.aac', 'shi6.aac', 'shi7.aac'];
 const cache = new Map<number, HTMLAudioElement>();
 const failed = new Set<number>();
 const lastPlay = new Map<number, number>(); // 인덱스별 쓰로틀 — 다른 진도 소리는 동시 재생 허용
