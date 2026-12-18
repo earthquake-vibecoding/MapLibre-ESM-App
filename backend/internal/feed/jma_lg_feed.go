@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	jmaEqvolFeedURL = "https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml"
-	jmaPollInterval = 60 * time.Second
+	jmaEqvolFeedURL     = "https://www.data.jma.go.jp/developer/xml/feed/eqvol.xml"
+	jmaEqvolLongFeedURL = "https://www.data.jma.go.jp/developer/xml/feed/eqvol_l.xml"
+	jmaPollInterval     = 60 * time.Second
 )
 
 type LgArea struct {
@@ -198,16 +199,18 @@ func StartJMALgFeed(ctx context.Context, hub *sse.Hub, store *LgStore) {
 	seen := make(map[string]struct{})
 	var etag, lastMod string
 
-	poll := func() {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, jmaEqvolFeedURL, nil)
+	pollFeed := func(feedURL string, useCache bool, broadcast bool) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
 		if err != nil {
 			return
 		}
-		if etag != "" {
-			req.Header.Set("If-None-Match", etag)
-		}
-		if lastMod != "" {
-			req.Header.Set("If-Modified-Since", lastMod)
+		if useCache {
+			if etag != "" {
+				req.Header.Set("If-None-Match", etag)
+			}
+			if lastMod != "" {
+				req.Header.Set("If-Modified-Since", lastMod)
+			}
 		}
 		resp, err := client.Do(req)
 		if err != nil {
@@ -217,13 +220,15 @@ func StartJMALgFeed(ctx context.Context, hub *sse.Hub, store *LgStore) {
 		if resp.StatusCode == http.StatusNotModified || resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			return
 		}
-		if v := resp.Header.Get("ETag"); v != "" {
-			etag = v
+		if useCache {
+			if v := resp.Header.Get("ETag"); v != "" {
+				etag = v
+			}
+			if v := resp.Header.Get("Last-Modified"); v != "" {
+				lastMod = v
+			}
 		}
-		if v := resp.Header.Get("Last-Modified"); v != "" {
-			lastMod = v
-		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 		if err != nil {
 			return
 		}
@@ -262,7 +267,7 @@ func StartJMALgFeed(ctx context.Context, hub *sse.Hub, store *LgStore) {
 				if store != nil {
 					store.Put(data)
 				}
-				if hub != nil {
+				if broadcast && hub != nil {
 					if b, err := json.Marshal(data); err == nil {
 						hub.BroadcastRaw("lg_quake", b)
 					}
@@ -272,7 +277,8 @@ func StartJMALgFeed(ctx context.Context, hub *sse.Hub, store *LgStore) {
 	}
 
 	go func() {
-		poll()
+		pollFeed(jmaEqvolLongFeedURL, false, false)
+		pollFeed(jmaEqvolFeedURL, true, true)
 		ticker := time.NewTicker(jmaPollInterval)
 		defer ticker.Stop()
 		for {
@@ -280,7 +286,7 @@ func StartJMALgFeed(ctx context.Context, hub *sse.Hub, store *LgStore) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				poll()
+				pollFeed(jmaEqvolFeedURL, true, true)
 			}
 		}
 	}()

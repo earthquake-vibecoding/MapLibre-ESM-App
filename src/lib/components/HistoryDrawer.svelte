@@ -108,6 +108,9 @@
                 <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
                   <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-white font-bold text-[10px] dark:bg-zinc-100 dark:text-zinc-900">{t('그룹')}</span>
                   <span>{group.latestItem?.earthquake?.time || group.latestItem?.time}</span>
+                  {#if group.latestItem?.lgQuake?.maxLgInt}
+                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 font-bold dark:bg-purple-950 dark:text-purple-300">{t('장주기 {n}', { n: group.latestItem.lgQuake.maxLgInt })}</span>
+                  {/if}
                 </div>
                 <div class="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2 truncate">
                   <span class="truncate">{group.latestItem?.earthquake?.hypocenter?.name || t('진원지 미상')} / M{group.latestItem?.earthquake?.hypocenter?.magnitude === -1 ? t('불명') : group.latestItem?.earthquake?.hypocenter?.magnitude}</span>
