@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { P2PQuakeItem, ProcessedHistoryItem } from '../models';
-  import { getJindoBadgeStyle } from '../quake/jma-utils';
+  import { getJindoBadgeStyle, getLgBadgeStyle } from '../quake/jma-utils';
   import { t } from '../i18n/i18n';
 
   interface Props {
@@ -79,7 +79,8 @@
                   <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 font-bold dark:bg-amber-950 dark:text-amber-400">{t('해일')}</span>
                 {/if}
                 {#if item.lgQuake?.maxLgInt}
-                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 font-bold dark:bg-purple-950 dark:text-purple-300">{t('장주기 {n}', { n: item.lgQuake.maxLgInt })}</span>
+                  {@const lgStyle = getLgBadgeStyle(item.lgQuake.maxLgInt)}
+                  <span class="text-[10px] px-1.5 py-0.2 rounded font-bold" style="background-color: {lgStyle.bg}; color: {lgStyle.text}">{t('장주기 {n}', { n: item.lgQuake.maxLgInt })}</span>
                 {/if}
               </div>
               <div class="font-bold text-sm text-zinc-800 dark:text-zinc-100 truncate">
@@ -109,7 +110,8 @@
                   <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-white font-bold text-[10px] dark:bg-zinc-100 dark:text-zinc-900">{t('그룹')}</span>
                   <span>{group.latestItem?.earthquake?.time || group.latestItem?.time}</span>
                   {#if group.latestItem?.lgQuake?.maxLgInt}
-                    <span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 font-bold dark:bg-purple-950 dark:text-purple-300">{t('장주기 {n}', { n: group.latestItem.lgQuake.maxLgInt })}</span>
+                    {@const lgStyle = getLgBadgeStyle(group.latestItem.lgQuake.maxLgInt)}
+                    <span class="text-[10px] px-1.5 py-0.2 rounded font-bold" style="background-color: {lgStyle.bg}; color: {lgStyle.text}">{t('장주기 {n}', { n: group.latestItem.lgQuake.maxLgInt })}</span>
                   {/if}
                 </div>
                 <div class="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2 truncate">

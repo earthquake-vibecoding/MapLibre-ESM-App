@@ -95,6 +95,17 @@ export function getIntensityColor(scale: number): string {
   return levelByScaleAtLeast(scale)?.color ?? 'transparent';
 }
 
+const JMA_LG_COLORS: Record<string, { bg: string; text: string }> = {
+  '1': { bg: '#0041FF', text: '#FFFFFF' },
+  '2': { bg: '#FAF500', text: '#111827' },
+  '3': { bg: '#FF2800', text: '#FFFFFF' },
+  '4': { bg: '#B40068', text: '#FFFFFF' },
+};
+
+export function getLgBadgeStyle(lgInt: string | undefined): { bg: string; text: string } {
+  return (lgInt && JMA_LG_COLORS[lgInt]) || { bg: '#52525B', text: '#FFFFFF' };
+}
+
 export function getTsunamiText(domesticTsunami: string | undefined): { text: string; colorClass: string } {
   if (domesticTsunami === 'None') return { text: t('해일 영향 없음'), colorClass: 'text-emerald-500' };
   if (domesticTsunami === 'Checking') return { text: t('해일 영향 조사 중'), colorClass: 'text-yellow-500 font-bold' };

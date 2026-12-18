@@ -1,4 +1,4 @@
-import { getIntensityColor, getJindoString } from './jma-utils';
+import { getIntensityColor, getJindoString, getLgBadgeStyle } from './jma-utils';
 import type { AreaData } from './area-data';
 
 function norm(s: string): string {
@@ -129,6 +129,29 @@ export interface AreaIntensityDeps {
 export function applyAreaIntensity(map: any, deps: AreaIntensityDeps): void {
   const { quakeData, areaForecastGeoJSON, areaNameToCode, stationToAreaCode, stationMap, isEarthquakeTab } = deps;
   if (!map || !map.getSource('area-forecast') || !areaForecastGeoJSON) return;
+
+  if (quakeData?._lgMode && Array.isArray(quakeData?.lgQuake?.areas)) {
+    const lgColorMap = new Map<string, string>();
+    for (const a of quakeData.lgQuake.areas) {
+      const code = areaNameToCode.get(a.area);
+      if (code) lgColorMap.set(code, getLgBadgeStyle(a.maxLgInt).bg);
+    }
+    for (const f of areaForecastGeoJSON.features) {
+      const color = lgColorMap.get(f.properties?.code);
+      if (color) {
+        f.properties.color = color;
+        f.properties.opacity = isEarthquakeTab ? 0.88 : 0.65;
+      } else {
+        f.properties.color = 'transparent';
+        f.properties.opacity = 0;
+      }
+    }
+    map.getSource('area-forecast').setData({
+      type: 'FeatureCollection',
+      features: [...areaForecastGeoJSON.features]
+    });
+    return;
+  }
 
   const areaScaleMap = buildAreaScaleMap(quakeData, areaNameToCode, stationToAreaCode);
 
