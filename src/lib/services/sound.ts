@@ -13,7 +13,7 @@ export class SoundService {
   constructor() {
     if (typeof window !== 'undefined') {
       try {
-        this.shindoAudio = new Audio('/Shindo.wav');
+        this.shindoAudio = new Audio('/Shindo.aac');
         this.shindoAudio.preload = 'auto';
         this.shindoAudio.volume = ALERT.shindoVolume;
       } catch {
@@ -121,7 +121,7 @@ export class SoundService {
     this.lastShindoScale = scale;
 
     try {
-      const audio = this.shindoAudio || new Audio('/Shindo.wav');
+      const audio = this.shindoAudio || new Audio('/Shindo.aac');
       audio.currentTime = 0;
       audio.volume = ALERT.shindoVolume;
       const playPromise = audio.play();
@@ -142,13 +142,13 @@ export class SoundService {
 
       if (playPromise !== undefined) {
         playPromise.catch((err) => {
-          console.warn('Shindo.wav playback failed/blocked, fallback to synthetic sound:', err);
+          console.warn('Shindo.aac playback failed/blocked, fallback to synthetic sound:', err);
           triggerScaleSound();
         });
       }
     } catch (e) {
-      console.warn('Shindo.mp3 playback error:', e);
-      // 진도음 폴백 제거 — scale 없는 호출(소식/EEW)은 Shindo.wav만이 원칙 (playPromise 실패 경로와 정합)
+      console.warn('Shindo.aac playback error:', e);
+      // 진도음 폴백 제거 — scale 없는 호출(소식/EEW)은 Shindo.aac만이 원칙 (playPromise 실패 경로와 정합)
       if (scale !== undefined) {
         this.playIntensity(scale);
       }
