@@ -88,6 +88,24 @@ func (s *LgStore) Put(d LgQuakeData) {
 	s.byKey[key] = d
 }
 
+func parseAnyOriginTime(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
+	layouts := []string{
+		time.RFC3339,
+		"2006/01/02 15:04:05",
+		"2006-01-02 15:04:05",
+		"2006/01/02 15:04",
+		"2006-01-02 15:04",
+	}
+	jst := time.FixedZone("JST", 9*3600)
+	for _, l := range layouts {
+		if t, err := time.ParseInLocation(l, s, jst); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
 func (s *LgStore) GetByOriginTime(originTime string) (LgQuakeData, bool) {
 	key := normalizeOriginKey(originTime)
 	if key == "" {
@@ -95,8 +113,25 @@ func (s *LgStore) GetByOriginTime(originTime string) (LgQuakeData, bool) {
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	d, ok := s.byKey[key]
-	return d, ok
+	if d, ok := s.byKey[key]; ok {
+		return d, true
+	}
+	target, ok := parseAnyOriginTime(originTime)
+	if !ok {
+		return LgQuakeData{}, false
+	}
+	for _, d := range s.byKey {
+		if dt, ok := parseAnyOriginTime(d.OriginTime); ok {
+			diff := target.Sub(dt)
+			if diff < 0 {
+				diff = -diff
+			}
+			if diff <= 2*time.Minute {
+				return d, true
+			}
+		}
+	}
+	return LgQuakeData{}, false
 }
 
 func (s *LgStore) AttachToP2PJSON(raw []byte) []byte {

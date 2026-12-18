@@ -84,13 +84,17 @@ export class P2pQuakeService {
   /** SSE 'lg_quake' 수신 — 기존 이력/선택 지진에 장주기 지진동 정보 병합 및 알림 */
   ingestLgQuake(data: LgQuakeData, onNewQuake?: (d: P2PQuakeItem) => void): void {
     if (!data?.maxLgInt) return;
-    const norm = (s?: string) => (s || '').trim().slice(0, 16).replace(/\//g, '-').replace('T', ' ');
-    const targetKey = norm(data.originTime);
+    const toMs = (s?: string) => {
+      if (!s) return NaN;
+      const normalized = s.trim().replace(/\//g, '-');
+      return Date.parse(normalized.includes('+') || normalized.endsWith('Z') ? normalized : `${normalized}+09:00`);
+    };
+    const targetMs = toMs(data.originTime);
     let matched: P2PQuakeItem | null = null;
 
     this.p2pHistoryList = this.p2pHistoryList.map(item => {
-      const k = norm(item.earthquake?.time || item.time);
-      if (targetKey && k === targetKey) {
+      const itemMs = toMs(item.earthquake?.time || item.time);
+      if (!Number.isNaN(targetMs) && !Number.isNaN(itemMs) && Math.abs(targetMs - itemMs) <= 120_000) {
         matched = { ...item, lgQuake: data };
         return matched;
       }
