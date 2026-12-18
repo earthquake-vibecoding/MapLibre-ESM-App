@@ -17,7 +17,7 @@
   let { quake, stationMap, areaData, onFocusEpicenter, onFocusStation }: Props = $props();
 
   let showDetail = $state(false);
-  let viewMode = $state<'stations' | 'areas'>('stations');
+  let viewMode = $state<'stations' | 'areas' | 'lg'>('stations');
   function getStationInfo(pt: any) {
     if (!pt) return null;
     if (!stationMap || stationMap.size === 0) return null;
@@ -63,10 +63,15 @@
             </span>
           </div>
 
-          <div class="text-xs font-semibold">
+          <div class="text-xs font-semibold flex items-center gap-2 flex-wrap">
             <span class={getTsunamiText(item.earthquake?.domesticTsunami).colorClass}>
               {getTsunamiText(item.earthquake?.domesticTsunami).text}
             </span>
+            {#if item.lgQuake?.maxLgInt}
+              <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-bold dark:bg-purple-950 dark:text-purple-300">
+                {t('장주기 계급 {n}', { n: item.lgQuake.maxLgInt })}
+              </span>
+            {/if}
           </div>
         </div>
 
@@ -103,6 +108,13 @@
               class={'flex-1 py-1.5 px-2.5 transition-colors cursor-pointer ' + (viewMode === 'areas' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800')}>
               {t('지역별 ({n})', { n: areaRows.length })}
             </button>
+            {#if item.lgQuake?.areas?.length}
+              <button
+                onclick={() => (viewMode = 'lg')}
+                class={'flex-1 py-1.5 px-2.5 transition-colors cursor-pointer ' + (viewMode === 'lg' ? 'bg-purple-700 text-white dark:bg-purple-500 dark:text-white' : 'text-purple-600 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-950/40')}>
+                {t('장주기 ({n})', { n: item.lgQuake.areas.length })}
+              </button>
+            {/if}
           </div>
 
           {#if viewMode === 'stations'}
@@ -172,6 +184,19 @@
               <pre><code>{getRawData(item)}</code></pre>
             </div>
           </details>
+
+          {#if viewMode === 'lg' && item.lgQuake?.areas}
+            <div class="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800 text-xs">
+              {#each item.lgQuake.areas as lgArea}
+                <div class="py-1.5 flex items-center justify-between gap-2">
+                  <span class="font-medium text-zinc-700 dark:text-zinc-200 truncate">{lgArea.pref} · {lgArea.area}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-bold shrink-0 dark:bg-purple-950 dark:text-purple-300">
+                    {t('장주기 {n}', { n: lgArea.maxLgInt })}
+                  </span>
+                </div>
+              {/each}
+            </div>
+          {/if}
 
         </div>
       {/if}

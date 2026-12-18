@@ -78,6 +78,9 @@
                 {#if item.earthquake?.domesticTsunami && item.earthquake?.domesticTsunami !== 'None'}
                   <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 font-bold dark:bg-amber-950 dark:text-amber-400">{t('해일')}</span>
                 {/if}
+                {#if item.lgQuake?.maxLgInt}
+                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-700 font-bold dark:bg-purple-950 dark:text-purple-300">{t('장주기 {n}', { n: item.lgQuake.maxLgInt })}</span>
+                {/if}
               </div>
               <div class="font-bold text-sm text-zinc-800 dark:text-zinc-100 truncate">
                 {item.earthquake?.hypocenter?.name || t('진원지 미상')}

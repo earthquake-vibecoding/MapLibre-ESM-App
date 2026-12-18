@@ -15,10 +15,24 @@ export interface EarthquakeInfo {
   foreignTsunami?: string;
 }
 
+export interface LgArea {
+  pref: string;
+  area: string;
+  maxLgInt: string;
+}
+
+export interface LgQuakeData {
+  eventId: string;
+  originTime: string;
+  maxLgInt: string;
+  areas?: LgArea[];
+}
+
 export interface P2PQuakeItem {
   id?: string;
   code?: number;
   time?: string;
+  lgQuake?: LgQuakeData;
   issue?: {
     type?: string;
     source?: string;

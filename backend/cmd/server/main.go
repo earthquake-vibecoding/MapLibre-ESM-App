@@ -86,9 +86,12 @@ func main() {
 	notifier := webhook.NewNotifier()
 	historyStore := history.NewStore(filepath.Join(rootDir, "data"), history.DefaultMaxEntries)
 	p2pHistory := history.NewP2PHistoryHandler()
+	lgStore := feed.NewLgStore()
+	p2pHistory.SetLgAttacher(lgStore.AttachToP2PJSON)
 
 	feed.StartEEWFeed(ctx, hub, notifier)
 	feed.StartP2PFeed(ctx, hub, notifier)
+	feed.StartJMALgFeed(ctx, hub, lgStore)
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/seismic-data", table)

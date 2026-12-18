@@ -24,10 +24,15 @@ type p2pCacheEntry struct {
 
 // P2PHistoryHandler proxies P2PQuake history with a 30s pre-encoded gzip cache.
 type P2PHistoryHandler struct {
-	mu      sync.RWMutex
-	cache   *p2pCacheEntry
-	client  *http.Client
-	baseURL string
+	mu       sync.RWMutex
+	cache    *p2pCacheEntry
+	client   *http.Client
+	baseURL  string
+	attachLg func([]byte) []byte
+}
+
+func (h *P2PHistoryHandler) SetLgAttacher(fn func([]byte) []byte) {
+	h.attachLg = fn
 }
 
 func NewP2PHistoryHandler() *P2PHistoryHandler {
@@ -80,6 +85,9 @@ func (h *P2PHistoryHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusGatewayTimeout)
 		_, _ = w.Write([]byte(`{"error":"p2p history fetch failed"}`))
 		return
+	}
+	if h.attachLg != nil {
+		raw = h.attachLg(raw)
 	}
 
 	var gzBuf bytes.Buffer

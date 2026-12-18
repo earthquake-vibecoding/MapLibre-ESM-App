@@ -1,4 +1,4 @@
-import type { P2PQuakeItem } from '../models';
+import type { P2PQuakeItem, LgQuakeData } from '../models';
 import { jmaShortAtLeast } from '../quake/jma-utils';
 import { TIMING, NET } from '../config';
 
@@ -79,6 +79,37 @@ export class P2pQuakeService {
         this.p2pQuakeData = null;
       }
     }, TIMING.p2pKeepMs);
+  }
+
+  /** SSE 'lg_quake' 수신 — 기존 이력/선택 지진에 장주기 지진동 정보 병합 및 알림 */
+  ingestLgQuake(data: LgQuakeData, onNewQuake?: (d: P2PQuakeItem) => void): void {
+    if (!data?.maxLgInt) return;
+    const norm = (s?: string) => (s || '').trim().slice(0, 16).replace(/\//g, '-').replace('T', ' ');
+    const targetKey = norm(data.originTime);
+    let matched: P2PQuakeItem | null = null;
+
+    this.p2pHistoryList = this.p2pHistoryList.map(item => {
+      const k = norm(item.earthquake?.time || item.time);
+      if (targetKey && k === targetKey) {
+        matched = { ...item, lgQuake: data };
+        return matched;
+      }
+      return item;
+    });
+
+    if (matched) {
+      this.p2pQuakeData = matched;
+      if (this.selectedQuake?.id === (matched as P2PQuakeItem).id) {
+        this.selectedQuake = matched;
+      }
+      onNewQuake?.(matched);
+      const matchedId = (matched as P2PQuakeItem).id;
+      setTimeout(() => {
+        if (this.p2pQuakeData?.id === matchedId) {
+          this.p2pQuakeData = null;
+        }
+      }, TIMING.p2pKeepMs);
+    }
   }
 
   /** SSE 'eew'(kind p2p) 수신 — 구 handleMessage 556 분기와 동일 매핑. 556 외엔 null */

@@ -62,6 +62,14 @@ function connect(): void {
     }
   });
 
+  es.addEventListener('lg_quake', ev => {
+    try {
+      p2pQuakeService.ingestLgQuake(JSON.parse((ev as MessageEvent).data), handlers!.onQuake);
+    } catch (err) {
+      console.warn('lg_quake 이벤트 처리 실패:', err);
+    }
+  });
+
   es.addEventListener('eew', ev => {
     try {
       const { kind, data } = JSON.parse((ev as MessageEvent).data);
