@@ -127,7 +127,6 @@
       areaData={app.areaData}
       onFocusEpicenter={(item) => app.focusEpicenter(item)}
       onFocusStation={(st) => app.onFocusStation(st)}
-      onToggleLgMap={(lgMode) => app.updateAreaIntensity(lgMode && p2pQuakeService.selectedQuake ? { ...p2pQuakeService.selectedQuake, _lgMode: true } : p2pQuakeService.selectedQuake)}
     />
   {/if}
 

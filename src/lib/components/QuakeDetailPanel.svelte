@@ -12,10 +12,9 @@
     areaData: AreaData | null;
     onFocusEpicenter: (item: P2PQuakeItem) => void;
     onFocusStation: (st: StationLocation) => void;
-    onToggleLgMap?: (lgMode: boolean) => void;
   }
 
-  let { quake, stationMap, areaData, onFocusEpicenter, onFocusStation, onToggleLgMap }: Props = $props();
+  let { quake, stationMap, areaData, onFocusEpicenter, onFocusStation }: Props = $props();
 
   let showDetail = $state(false);
   let viewMode = $state<'stations' | 'areas' | 'lg'>('stations');
@@ -101,18 +100,18 @@
 
           <div class="flex items-stretch rounded-md border border-zinc-200 divide-x divide-zinc-200 overflow-hidden dark:border-zinc-700 dark:divide-zinc-700 text-xs font-bold">
             <button
-              onclick={() => { viewMode = 'stations'; onToggleLgMap?.(false); }}
+              onclick={() => (viewMode = 'stations')}
               class={'flex-1 py-1.5 px-2.5 transition-colors cursor-pointer ' + (viewMode === 'stations' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800')}>
               {t('관측소별 ({n})', { n: item.points?.length || 0 })}
             </button>
             <button
-              onclick={() => { viewMode = 'areas'; onToggleLgMap?.(false); }}
+              onclick={() => (viewMode = 'areas')}
               class={'flex-1 py-1.5 px-2.5 transition-colors cursor-pointer ' + (viewMode === 'areas' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800')}>
               {t('지역별 ({n})', { n: areaRows.length })}
             </button>
             {#if item.lgQuake?.areas?.length}
               <button
-                onclick={() => { viewMode = 'lg'; onToggleLgMap?.(true); }}
+                onclick={() => (viewMode = 'lg')}
                 class={'flex-1 py-1.5 px-2.5 transition-colors cursor-pointer ' + (viewMode === 'lg' ? 'bg-purple-700 text-white dark:bg-purple-500 dark:text-white' : 'text-purple-600 hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-950/40')}>
                 {t('장주기 ({n})', { n: item.lgQuake.areas.length })}
               </button>
