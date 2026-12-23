@@ -57,6 +57,7 @@ type DetectInput struct {
 }
 
 type EewInput struct {
+	EventID      string   `json:"eventId,omitempty"`
 	Serial       *float64 `json:"serial"`
 	OriginTime   string   `json:"originTime"`
 	Hypocenter   string   `json:"hypocenter"`
@@ -69,6 +70,7 @@ type EewInput struct {
 }
 
 type EewReport struct {
+	EventID      string
 	Serial       int
 	OriginTime   string
 	Hypocenter   string
@@ -85,9 +87,10 @@ type DetectMessage struct {
 }
 
 type eewMessage struct {
-	ID         string
-	OriginTime string
-	Nonce      string
+	ID          string
+	OriginTime  string
+	Nonce       string
+	CooldownEnd time.Time
 }
 
 // Notifier sends Discord webhook alerts with cooldown and PATCH merging.
@@ -95,9 +98,8 @@ type Notifier struct {
 	mu                sync.Mutex
 	webhookURL        string
 	detectCooldownEnd time.Time
-	eewCooldownEnd    time.Time
 	lastDetect        *DetectMessage
-	lastEew           *eewMessage
+	eewByEvent        map[string]*eewMessage
 }
 
 func NewNotifier() *Notifier {
@@ -248,6 +250,7 @@ func ValidateEew(in EewInput) *EewReport {
 		depth = &v
 	}
 	return &EewReport{
+		EventID:      trimMax(in.EventID, 64),
 		Serial:       serial,
 		OriginTime:   origin,
 		Hypocenter:   hypo,
@@ -365,16 +368,24 @@ func (n *Notifier) SendEewReport(ctx context.Context, in EewInput) (nonce string
 		return "", false
 	}
 
+	key := v.EventID
+	if key == "" {
+		key = v.OriginTime
+	}
+
 	n.mu.Lock()
-	last := n.lastEew
+	if n.eewByEvent == nil {
+		n.eewByEvent = make(map[string]*eewMessage)
+	}
+	last := n.eewByEvent[key]
 	n.mu.Unlock()
 
 	if last != nil && last.OriginTime == v.OriginTime && in.Nonce != "" && in.Nonce == last.Nonce {
 		_, patched := requestDiscord(ctx, n.webhookURL+"/messages/"+last.ID, http.MethodPatch, body, "application/json", false)
 		if !patched {
 			n.mu.Lock()
-			if n.lastEew == last {
-				n.lastEew = nil
+			if n.eewByEvent[key] == last {
+				delete(n.eewByEvent, key)
 			}
 			n.mu.Unlock()
 			return "", false
@@ -384,11 +395,15 @@ func (n *Notifier) SendEewReport(ctx context.Context, in EewInput) (nonce string
 
 	n.mu.Lock()
 	now := time.Now()
-	if now.Before(n.eewCooldownEnd) {
+	if last != nil && now.Before(last.CooldownEnd) {
 		n.mu.Unlock()
 		return "", false
 	}
-	n.eewCooldownEnd = now.Add(eewCooldown)
+	if last == nil {
+		last = &eewMessage{}
+		n.eewByEvent[key] = last
+	}
+	last.CooldownEnd = now.Add(eewCooldown)
 	n.mu.Unlock()
 
 	sent, sentOK := requestDiscord(ctx, n.webhookURL, http.MethodPost, body, "application/json", true)
@@ -398,7 +413,7 @@ func (n *Notifier) SendEewReport(ctx context.Context, in EewInput) (nonce string
 	if digitsRe.MatchString(sent.ID) {
 		newN := newNonce()
 		n.mu.Lock()
-		n.lastEew = &eewMessage{ID: sent.ID, OriginTime: v.OriginTime, Nonce: newN}
+		n.eewByEvent[key] = &eewMessage{ID: sent.ID, OriginTime: v.OriginTime, Nonce: newN, CooldownEnd: last.CooldownEnd}
 		n.mu.Unlock()
 		return newN, true
 	}

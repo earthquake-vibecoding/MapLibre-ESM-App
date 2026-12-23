@@ -4,7 +4,7 @@
   import { initApp, destroyApp } from './lib/app-init';
   import { ui } from './lib/state.svelte';
   import { p2pQuakeService } from './lib/services/p2p-quake.svelte';
-  import { wolfxEewService } from './lib/services/wolfx-eew.svelte';
+  import { wolfxEewService, getEewId } from './lib/services/wolfx-eew.svelte';
   import { notificationService } from './lib/services/notification.svelte';
   import { groupHistoryList } from './lib/quake/history-group';
   import { isActiveEEW } from './lib/quake/quake-utils';
@@ -110,11 +110,24 @@
     />
   {/if}
 
-  <!-- EEW 배너는 클린 모드에서도 표시 (안전) -->
-  {#if wolfxEewService.eewData && isActiveEEW(wolfxEewService.eewData) && !wolfxEewService.isEewDismissed}
+  <!-- EEW 배너는 클린 모드에서도 표시 (안전) — N개 동시 수신 시 스택 표시 -->
+  {@const visibleEews = wolfxEewService.activeList.filter((e) => isActiveEEW(e))}
+  {#if visibleEews.length > 0}
+    <div class="absolute top-26 sm:top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-[92%] max-w-md flex flex-col gap-2">
+      {#each visibleEews as item (getEewId(item))}
+        <EewBanner
+          eew={item}
+          stacked
+          onDismiss={() => wolfxEewService.dismiss(getEewId(item))}
+          onFocusEew={() => { wolfxEewService.eewData = item; app.focusOnEew(); }}
+          onFocusGrid={() => app.focusOnDetectedGrid()}
+        />
+      {/each}
+    </div>
+  {:else if wolfxEewService.eewData && isActiveEEW(wolfxEewService.eewData) && !wolfxEewService.isEewDismissed}
     <EewBanner
       eew={wolfxEewService.eewData}
-      onDismiss={() => (wolfxEewService.isEewDismissed = true)}
+      onDismiss={() => wolfxEewService.dismiss(getEewId(wolfxEewService.eewData!))}
       onFocusEew={() => app.focusOnEew()}
       onFocusGrid={() => app.focusOnDetectedGrid()}
     />

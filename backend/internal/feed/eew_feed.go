@@ -17,6 +17,7 @@ var nonDigitsRe = regexp.MustCompile(`[^\d]`)
 
 type wolfxMsg struct {
 	Type          string   `json:"type"`
+	EventID       string   `json:"EventID"`
 	Title         string   `json:"Title"`
 	Hypocenter    string   `json:"Hypocenter"`
 	CodeType      string   `json:"CodeType"`
@@ -35,14 +36,14 @@ type wolfxMsg struct {
 
 func StartEEWFeed(ctx context.Context, hub *sse.Hub, notifier *webhook.Notifier) {
 	var nonceMu sync.Mutex
-	var eewNonce string
+	eewNonces := make(map[string]string)
 
 	go ConnectWithBackoff(ctx, wolfxWS, "EEW", func(raw []byte) {
-		handleWolfxMessage(ctx, raw, hub, notifier, &nonceMu, &eewNonce)
+		handleWolfxMessage(ctx, raw, hub, notifier, &nonceMu, eewNonces)
 	})
 }
 
-func handleWolfxMessage(ctx context.Context, raw []byte, hub *sse.Hub, notifier *webhook.Notifier, nonceMu *sync.Mutex, eewNonce *string) {
+func handleWolfxMessage(ctx context.Context, raw []byte, hub *sse.Hub, notifier *webhook.Notifier, nonceMu *sync.Mutex, eewNonces map[string]string) {
 	var msg wolfxMsg
 	if err := json.Unmarshal(raw, &msg); err != nil {
 		return
@@ -72,12 +73,18 @@ func handleWolfxMessage(ctx context.Context, raw []byte, hub *sse.Hub, notifier 
 	}
 	depthVal := parseDepth(msg.Depth)
 
+	key := msg.EventID
+	if key == "" {
+		key = origin
+	}
+
 	go func() {
 		nonceMu.Lock()
-		n := *eewNonce
+		n := eewNonces[key]
 		nonceMu.Unlock()
 
 		newN, ok := notifier.SendEewReport(ctx, webhook.EewInput{
+			EventID:      msg.EventID,
 			Serial:       msg.Serial,
 			OriginTime:   origin,
 			Hypocenter:   msg.Hypocenter,
@@ -90,7 +97,7 @@ func handleWolfxMessage(ctx context.Context, raw []byte, hub *sse.Hub, notifier 
 		})
 		if ok && newN != "" {
 			nonceMu.Lock()
-			*eewNonce = newN
+			eewNonces[key] = newN
 			nonceMu.Unlock()
 		}
 	}()

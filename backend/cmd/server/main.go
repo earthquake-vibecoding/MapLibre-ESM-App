@@ -65,25 +65,80 @@ func main() {
 		log.Fatalf("failed to init detect runner: %v", err)
 	}
 
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	notifier := webhook.NewNotifier()
+
 	var gifBuf []byte
+	var activeDetectMsg *webhook.DetectMessage
+	var detectStartMs int64
 	poller := kmoni.NewPoller(rb, func(timeStr string) {
 		_, delay, _ := rb.Latest()
 		var ok bool
 		gifBuf, ok = rb.Get(timeStr, false, gifBuf[:0])
 		if ok {
-			if _, err := runner.ProcessGIF(timeStr, gifBuf, time.Now().UnixMilli()); err == nil {
+			nowMs := time.Now().UnixMilli()
+			if res, err := runner.ProcessGIF(timeStr, gifBuf, nowMs); err == nil {
 				hub.BroadcastRaw("frame", runner.EncodeFrameJSON(timeStr, delay))
+				if res.Started && res.SoundJindo >= detect.WebhookMinJindo {
+					detectStartMs = nowMs
+					maxJ := res.SoundJindo
+					cnt := float64(res.ActiveCount)
+					startF := float64(nowMs)
+					endF := float64(nowMs)
+					var center []float64
+					if res.HasNewCenter {
+						center = []float64{res.NewEventCenter[0], res.NewEventCenter[1]}
+					}
+					in := webhook.DetectInput{
+						MaxJindo:   &maxJ,
+						Count:      &cnt,
+						Start:      &startF,
+						End:        &endF,
+						Center:     center,
+						ScaleLabel: jindoLabel(maxJ),
+						Color:      jindoColor(maxJ),
+					}
+					go func() {
+						if msg := notifier.SendDetectStart(ctx, in, nil); msg != nil {
+							activeDetectMsg = msg
+						}
+					}()
+				} else if res.Ended && res.EndedEpisode.MaxJindo >= detect.WebhookMinJindo && activeDetectMsg != nil {
+					ep := res.EndedEpisode
+					maxJ := ep.MaxJindo
+					cnt := float64(ep.Count)
+					startF := float64(ep.Start)
+					if startF == 0 {
+						startF = float64(detectStartMs)
+					}
+					endF := float64(ep.End)
+					if endF == 0 {
+						endF = float64(nowMs)
+					}
+					msg := activeDetectMsg
+					activeDetectMsg = nil
+					in := webhook.DetectInput{
+						MaxJindo:   &maxJ,
+						Count:      &cnt,
+						Start:      &startF,
+						End:        &endF,
+						Center:     []float64{ep.Center[0], ep.Center[1]},
+						ScaleLabel: jindoLabel(maxJ),
+						Color:      jindoColor(maxJ),
+					}
+					go func() {
+						notifier.SendDetectFinal(ctx, in, nil, msg)
+					}()
+				}
 				return
 			}
 		}
 		hub.BroadcastFrame(timeStr, delay)
 	})
 
-	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer cancel()
 	go poller.Start(ctx)
-
-	notifier := webhook.NewNotifier()
 	historyStore := history.NewStore(filepath.Join(rootDir, "data"), history.DefaultMaxEntries)
 	p2pHistory := history.NewP2PHistoryHandler()
 	lgStore := feed.NewLgStore()
@@ -177,6 +232,44 @@ func setSecurityHeaders(w http.ResponseWriter) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "no-referrer")
+}
+
+func jindoLabel(j float64) string {
+	switch {
+	case j >= 6.5:
+		return "7"
+	case j >= 6.0:
+		return "6+"
+	case j >= 5.5:
+		return "6-"
+	case j >= 5.0:
+		return "5+"
+	case j >= 4.5:
+		return "5-"
+	case j >= 3.5:
+		return "4"
+	case j >= 2.5:
+		return "3"
+	case j >= 1.5:
+		return "2"
+	case j >= 0.5:
+		return "1"
+	default:
+		return "0"
+	}
+}
+
+func jindoColor(j float64) string {
+	switch {
+	case j >= 5.5:
+		return "#e74c3c"
+	case j >= 4.5:
+		return "#e67e22"
+	case j >= 2.5:
+		return "#f1c40f"
+	default:
+		return "#3498db"
+	}
 }
 
 func findRootDir() string {

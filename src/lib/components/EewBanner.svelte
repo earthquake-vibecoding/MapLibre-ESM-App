@@ -4,17 +4,18 @@
 
   interface Props {
     eew: EEWMessage | null;
+    stacked?: boolean;
     onDismiss: () => void;
     onFocusEew: () => void;
     onFocusGrid: () => void;
   }
 
-  let { eew, onDismiss, onFocusEew, onFocusGrid }: Props = $props();
+  let { eew, stacked = false, onDismiss, onFocusEew, onFocusGrid }: Props = $props();
 </script>
 
 {#if eew}
   <!-- 모바일에선 MapTools 툴바 아래로 내림 (top-14면 툴바와 겹침) -->
-  <div class="absolute top-26 sm:top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-auto w-[92%] max-w-md animate-overlay-in">
+  <div class={(stacked ? 'relative w-full' : 'absolute top-26 sm:top-14 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-md') + ' pointer-events-auto animate-overlay-in'}>
     <div class={'border-2 rounded-lg shadow-xl p-3 flex flex-col gap-2 relative ' + (eew.isWarn ? 'bg-red-950 border-red-500 text-white' : 'bg-zinc-900 border-amber-400 text-zinc-100')}>
 
       <button
