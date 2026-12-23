@@ -29,6 +29,7 @@
 
   const processedHistoryList = $derived(groupHistoryList(p2pQuakeService.p2pHistoryList, ui.groupUnknown));
   const showLegend = $derived(ui.activeTab !== 'realtime');
+  const visibleEews = $derived(wolfxEewService.activeList.filter((e) => isActiveEEW(e)));
 
   function onToggleGroup(key: string, event: Event) {
     event.stopPropagation();
@@ -111,7 +112,6 @@
   {/if}
 
   <!-- EEW 배너는 클린 모드에서도 표시 (안전) — N개 동시 수신 시 스택 표시 -->
-  {@const visibleEews = wolfxEewService.activeList.filter((e) => isActiveEEW(e))}
   {#if visibleEews.length > 0}
     <div class="absolute top-26 sm:top-14 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-[92%] max-w-md flex flex-col gap-2">
       {#each visibleEews as item (getEewId(item))}
